@@ -304,13 +304,13 @@ compilers:
       List<String> webdevLines(String out) => LineSplitter.split(
         out,
       ).where((line) => line.contains('webdev build')).toList();
-      // After its own pub get, webdev does not run `dart pub deps`.
+      // webdev never runs `dart pub deps`: after run_ci's own pub get...
       expect(webdevLines(await _runCiDryRun(path, '--build', pubGet: true)), [
         r'$ dart pub global run webdev build --offline',
       ]);
-      // Without, webdev checks the dependencies itself.
+      // ...and with --no-pub-get (the build job of the shared CI workflows).
       expect(webdevLines(await _runCiDryRun(path, '--build')), [
-        r'$ dart pub global run webdev build',
+        r'$ dart pub global run webdev build --offline',
       ]);
     }, timeout: timeout);
 

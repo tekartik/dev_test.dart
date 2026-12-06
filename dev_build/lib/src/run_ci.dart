@@ -559,10 +559,10 @@ Future<void> _build(
           // archive (firebase_functions 0.9.0 lists
           // test/fixtures/dart_native_reference, ignored by its .pubignore),
           // where `pub get` succeeds. Its `--offline` flag only skips that
-          // call: not needed once run_ci ran pub get itself.
-          var webdevBuild =
-              '$dofPub global run webdev build'
-              '${options.noPubGetOrUpgrade ? '' : ' --offline'}';
+          // call, always: run_ci ran pub get itself or, with --no-pub-get,
+          // its caller did (the build job of the shared CI workflows runs on
+          // the restored cache of their pub get job).
+          var webdevBuild = '$dofPub global run webdev build --offline';
           try {
             await runScript(webdevBuild);
           } on ShellException catch (e) {
