@@ -1,9 +1,11 @@
-## 1.2.2+1
+## 1.2.2+2
 
 * `run_ci --recursive` (the default) applies `--ignore-sdk-constraints`, `--min-sdk` and `--max-sdk`
   (`PackageRunCiOptions.filterDartProjectOptions`) when selecting the packages, as `--no-recursive` did
 * `run_ci --no-vm-test` and `--chrome-js-test` no longer run the vm tests of a Dart package without web nor node
   support (and without `dart_test.yaml`)
+* `run_ci` runs `webdev build --offline` after its own pub get: webdev no longer runs `dart pub deps`, which fails on
+  a dependency published without one of its workspace members (firebase_functions 0.9.0)
 * `recursivePubPath` and `run_ci --recursive` no longer loop forever on a link to a parent folder
 * `recursivePubPath(readConfig: true)` finds the transitive dependencies of a package that had no `pub get` yet
 * `recursivePubPath`, `scanPubPath` and `run_ci --recursive` read 16 folders at a time instead of all at once: a large

@@ -40,11 +40,13 @@ ${devDependencies.map((dependency) => '  $dependency: any').join('\n')}
   return path;
 }
 
-/// Run `run_ci` in dry run mode on [path], returning the printed lines.
+/// Run `run_ci` in dry run mode on [path], returning the printed lines,
+/// without its pub get step unless [pubGet] is true.
 Future<String> _runCiDryRun(
   String path,
   String args, {
   Map<String, String>? environment,
+  bool pubGet = false,
 }) async {
   var results =
       await Shell(
@@ -54,7 +56,8 @@ Future<String> _runCiDryRun(
       ).run(
         '${shellArgument(Platform.resolvedExecutable)} run'
         ' ${shellArgument(join('bin', 'run_ci.dart'))}'
-        ' --dry-run --no-pub-get --no-recursive $args ${shellArgument(path)}',
+        ' --dry-run${pubGet ? '' : ' --no-pub-get'} --no-recursive $args'
+        ' ${shellArgument(path)}',
       );
   return results.first.outText;
 }
@@ -290,6 +293,25 @@ compilers:
       } finally {
         await buildDir.delete(recursive: true);
       }
+    }, timeout: timeout);
+
+    test('webdev build', () async {
+      var path = await _createPackage(
+        'webdev_build',
+        devDependencies: ['build_runner', 'build_web_compilers'],
+        files: {'web/index.html': '<!DOCTYPE html>'},
+      );
+      List<String> webdevLines(String out) => LineSplitter.split(
+        out,
+      ).where((line) => line.contains('webdev build')).toList();
+      // After its own pub get, webdev does not run `dart pub deps`.
+      expect(webdevLines(await _runCiDryRun(path, '--build', pubGet: true)), [
+        r'$ dart pub global run webdev build --offline',
+      ]);
+      // Without, webdev checks the dependencies itself.
+      expect(webdevLines(await _runCiDryRun(path, '--build')), [
+        r'$ dart pub global run webdev build',
+      ]);
     }, timeout: timeout);
 
     test('no-fatal-warnings', () async {

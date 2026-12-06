@@ -554,7 +554,15 @@ Future<void> _build(
           if (Platform.isWindows) {
             await runScript('$dofPub get');
           }
-          var webdevBuild = '$dofPub global run webdev build';
+          // `webdev build` first runs `dart pub deps`, which fails on a
+          // dependency published with a workspace member left out of its
+          // archive (firebase_functions 0.9.0 lists
+          // test/fixtures/dart_native_reference, ignored by its .pubignore),
+          // where `pub get` succeeds. Its `--offline` flag only skips that
+          // call: not needed once run_ci ran pub get itself.
+          var webdevBuild =
+              '$dofPub global run webdev build'
+              '${options.noPubGetOrUpgrade ? '' : ' --offline'}';
           try {
             await runScript(webdevBuild);
           } on ShellException catch (e) {
