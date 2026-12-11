@@ -82,7 +82,9 @@ void main() {
   before committing. Do not silence them with `// ignore` in committed
   code.
 * They accept the same named parameters as `test`/`group` (`testOn`,
-  `timeout`, `skip`, `onPlatform`).
+  `timeout`, `onPlatform`). Their `skip` and `solo` parameters are
+  ignored: a `skip_test` is always skipped (without the reason given), a
+  `solo_test` always solo.
 
 ### testDescriptions
 
@@ -111,8 +113,11 @@ void main() {
   the console commands (`0`, `1`..., `.`, `?`); the arguments are the
   first lines typed (`dart run tool/my_menu.dart 0 0 . .`).
 * Menu limits: only the `dev_test` calls are seen (a file importing
-  `package:test` directly is not captured); `skip`, `testOn`, `timeout`,
-  `onPlatform` are ignored (a skipped test is listed and runs when picked);
+  `package:test` directly is not captured); `skip`, `solo`, `testOn`,
+  `timeout`, `onPlatform` are ignored (a skipped test is listed and runs
+  when picked); the top-level `tearDownAll` never runs (`.` at the top
+  exits at once); a `setUpAll` that throws is printed and the tests of its
+  group still run; `addTearDown` throws;
   the async matchers (`throwsA`, `throwsStateError`..., `completion`,
   `emits`, `prints`) and `expectLater` need a running `package:test` test
   and fail in the menu; the exit code is 0 even after failures, and piped

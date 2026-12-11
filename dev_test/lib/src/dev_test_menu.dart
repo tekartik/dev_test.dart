@@ -23,10 +23,11 @@ void initDevTestMenu() {
 /// [arguments] (the `main` arguments) are the first lines typed (`0 0 .`),
 /// then stdin is read. `setUp`/`tearDown` run around each test (those of
 /// the parent groups too), `setUpAll`/`tearDownAll` when a group menu is
-/// entered and left; a failing `expect` is printed and the menu goes on.
-/// `skip`, `testOn`, `timeout` and `onPlatform` are ignored, the async
-/// matchers and `expectLater` do not work in a menu. [showConsole] is
-/// ignored.
+/// entered and left (not the top-level `tearDownAll`: `.` at the top
+/// exits at once); a failing `expect` is printed and the menu goes on.
+/// `skip`, `solo`, `testOn`, `timeout` and `onPlatform` are ignored, the
+/// async matchers, `expectLater` and `addTearDown` do not work in a menu.
+/// [showConsole] is ignored.
 ///
 /// ```dart
 /// import 'package:dev_test/dev_test_menu.dart';

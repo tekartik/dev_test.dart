@@ -1,3 +1,8 @@
+## 1.0.5+1
+
+* Documentation: `setUp` / `tearDown` dartdocs, `skip_test` and `solo_test` ignore their parameter, the limits
+  of the console menu (README, doc, skill)
+
 ## 1.0.5
 
 * `mainDevTestMenu`: the `setUp`/`tearDown` of the parent groups also run around the tests of a nested group, in

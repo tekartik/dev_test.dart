@@ -114,8 +114,12 @@ its `dev-build-menu` skill).
 
 In the menu only the calls of `dev_test` are seen, and:
 
-* `skip`, `testOn`, `timeout` and `onPlatform` are ignored: a skipped test
-  is listed and runs when picked;
+* `skip`, `solo`, `testOn`, `timeout` and `onPlatform` are ignored: a
+  skipped test is listed and runs when picked;
+* the top-level `tearDownAll` never runs (`.` at the top exits at once), and
+  a `setUpAll` that throws is printed while the tests of its group still
+  run;
+* `addTearDown` throws (`may only be called within a test`);
 * the async matchers (`throwsA`, `throwsStateError`..., `completion`,
   `emits`, `prints`) and `expectLater` need a running `package:test` test
   and fail there;

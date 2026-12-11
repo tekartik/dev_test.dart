@@ -11,7 +11,9 @@
 * The four are `@Deprecated('Dev only')`: the analyzer reports each use.
   Remove them before committing (do not silence them with `// ignore`).
 * They take the other parameters of `test` and `group` (`testOn`,
-  `timeout`, `skip`, `onPlatform`).
+  `timeout`, `onPlatform`). Their `skip` and `solo` parameters are ignored:
+  a `skip_test` is always skipped (without the reason given), a `solo_test`
+  always solo.
 
 ## testDescriptions
 
@@ -46,12 +48,15 @@ console, each test an item:
 * `setUp`/`tearDown` run around each test, those of the parent groups
   included, in the `package:test` order (setUps outer first, tearDowns
   inner first and in reverse order, even after a failure);
-* `setUpAll`/`tearDownAll` run when a group menu is entered and left;
+* `setUpAll`/`tearDownAll` run when a group menu is entered and left (not
+  the top-level `tearDownAll`: `.` at the top exits at once; a `setUpAll`
+  that throws is printed and the tests of the group still run);
 * a failing `expect` is printed and the menu goes on;
 * the arguments are the first lines typed (`0 0 .`), then the console reads
   stdin: `.` goes back (exits at the top), `?` shows the menu again.
 
-Not supported in the menu: `skip`, `testOn`, `timeout`, `onPlatform`
-(ignored), the async matchers and `expectLater` (they need a running
-`package:test` test), tests declared with `package:test` directly. The
+Not supported in the menu: `skip`, `solo`, `testOn`, `timeout`,
+`onPlatform` (ignored), the async matchers, `expectLater` and
+`addTearDown` (they need a running `package:test` test), tests declared
+with `package:test` directly. The
 program exits with 0, failures included.

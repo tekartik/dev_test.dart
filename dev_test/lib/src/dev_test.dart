@@ -52,16 +52,16 @@ abstract class Test {
     Map<String, Object?>? onPlatform,
   });
 
-  /// overriding  [_test.setUp]
+  /// Same as `setUp` of package:test.
   void setUp(dynamic Function() callback);
 
-  /// overriding  [_test.tearDown]
+  /// Same as `tearDown` of package:test.
   void tearDown(dynamic Function() callback);
 
-  /// overriding  [_test.setUp]
+  /// Same as `setUpAll` of package:test.
   void setUpAll(dynamic Function() callback);
 
-  /// overriding  [_test.tearDown]
+  /// Same as `tearDownAll` of package:test.
   void tearDownAll(dynamic Function() callback);
 
   /// overriding  [_expect.expect]
@@ -123,22 +123,22 @@ void group(
   );
 }
 
-/// overriding  [_test.setUp]
+/// Same as `setUp` of package:test.
 void setUp(dynamic Function() callback) {
   testImplementation.setUp(callback);
 }
 
-/// overriding  [_test.tearDown]
+/// Same as `tearDown` of package:test.
 void tearDown(dynamic Function() callback) {
   testImplementation.tearDown(callback);
 }
 
-/// overriding  [_test.setUp]
+/// Same as `setUpAll` of package:test.
 void setUpAll(dynamic Function() callback) {
   testImplementation.setUpAll(callback);
 }
 
-/// overriding  [_test.tearDown]
+/// Same as `tearDownAll` of package:test.
 void tearDownAll(dynamic Function() callback) {
   testImplementation.tearDownAll(callback);
 }
