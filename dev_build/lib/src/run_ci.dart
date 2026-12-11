@@ -950,7 +950,7 @@ class SinglePackageCiRunner {
             noWasm: noWasm,
           );
 
-          if (testConfig.hasNode) {
+          if (testConfig.hasNode && !options.noNpmInstall) {
             try {
               await _nodeSetupCheck();
             } catch (e) {

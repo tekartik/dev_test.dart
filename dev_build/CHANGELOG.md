@@ -1,3 +1,10 @@
+## 1.2.2+4
+
+* `run_ci config --skip-run-ci <path>` marks `<path>` (it marked the current folder); several paths accepted
+* `run_ci --no-npm-install` also covers the node tests listed in `dart_test.yaml`
+* `run_ci --help` shows the usage with paths and the `config` and `menu` commands
+* Documentation and skills fixes
+
 ## 1.2.2+3
 
 * `run_ci` runs `webdev build --offline` with `--no-pub-get` too (the build job of the shared CI workflows): webdev no

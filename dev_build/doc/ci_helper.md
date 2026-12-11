@@ -29,3 +29,7 @@ dart run dev_build:run_ci@ --pub-downgrade --analyze --no-override
 
 `--no-fatal-warnings` makes only the errors fail (the lowest versions often
 bring deprecation infos).
+
+The checkout stays on the lowest versions (`pubspec.lock`): the next `run_ci`
+(its `pub get`) keeps them. Run `dart pub upgrade` (`flutter pub upgrade`)
+afterwards, or `run_ci --pub-upgrade`.

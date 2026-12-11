@@ -19,6 +19,7 @@ Without a path the current directory is used. Several paths can be given.
 | `--no-pub-get` | `noPubGet` | skip `pub get` |
 | `--no-format` | `noFormat` | skip the format check |
 | `--no-analyze` | `noAnalyze` | skip analyze |
+| `--no-fatal-warnings` | `noFatalWarnings` | analyze fails on errors only, warnings and infos are reported (i.e. after a `--pub-downgrade`) |
 | `--no-test` | `noTest` | skip tests |
 | `--no-build` | `noBuild` | skip the builds |
 | `--no-web-build` | `noWebBuild` | skip the web build (`flutter build web`, `webdev build` and its activation), the other builds run |
@@ -37,7 +38,7 @@ Without a path the current directory is used. Several paths can be given.
 | `--no-browser-test` | `noBrowserTest` | no chrome tests |
 | `--chrome-js-test` | `chromeJsTestOnly` | chrome with dart2js only |
 | `--no-node-test` | `noNodeTest` | no node tests |
-| `--no-npm-install` | `noNpmInstall` | do not run `npm install` |
+| `--no-npm-install` | `noNpmInstall` | do not run `npm install` (node tests from the pubspec or `dart_test.yaml`) |
 | `--offline` | `offline` | `pub get --offline` |
 | `--no-override` | `noOverride` | ignore `tool/run_ci_override.dart` and `.local/.skip_run_ci` |
 | `-i`, `--ignore-errors` | `ignoreErrors` | continue with the next package on failure |
@@ -72,7 +73,7 @@ dart run tool/dev_build_setup.dart # when found, tests or build on
 dart test --platform vm [<testOptions>]
 dart test --platform chrome [--compiler dart2js --compiler dart2wasm]   # build_web_compilers
 dart test --platform node --compiler dart2js                            # build_node_compilers
-dart pub global run webdev build   # build_web_compilers + build_runner + web/index.html
+dart pub global run webdev build --offline   # build_web_compilers + build_runner + web/index.html (webdev 3.7.2+)
 dart run tool/dev_build_cleanup.dart # when found, tests or build on, unless --no-cleanup
 # then build/ and .dart_tool/flutter_build/ are deleted when created by the steps above, unless --no-cleanup
 ```

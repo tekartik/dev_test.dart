@@ -122,6 +122,8 @@ More examples:
 ```sh
 # pub downgrade then analyze every package: are the minimum versions right?
 run_ci --pub-downgrade --analyze --no-override
+# then back from the lowest versions (pub get keeps the downgraded lock)
+run_ci --pub-upgrade
 
 # The vm tests only, offline
 run_ci --vm-test --offline

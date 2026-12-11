@@ -63,7 +63,8 @@ void main(List<String> arguments) {
 * `write(message)` / `writeln(message)` print through the active presenter;
   use them instead of `print` inside menu bodies. `await prompt('Name')`
   reads one line from the user and returns it.
-* `enter(body)` / `leave(body)` run once when a menu is entered / left.
+* `enter(body)` / `leave(body)` run once when a menu is entered / left
+  (not the `leave` of the top level: `.` there exits at once).
   `enterItem(body)` / `leaveItem(body)` run before / after every item of
   that menu (leave hooks also run when the item throws). Errors thrown by
   an item are printed (`ERROR CAUGHT`) and the menu stays open.
@@ -273,3 +274,9 @@ void main() {
   of the item. Pass the answers as arguments instead.
 * Committing `solo_item`/`solo_menu`/`devWrite`: they are meant for a
   temporary debug session.
+* Cleaning up in the `leave` of the top level: it never runs (`.` at the top
+  level exits at once). Clean up in a sub menu's `leave`, or in the item.
+* Passing arguments after an item that awaits `showMenu(...)`
+  (`dart run tool/menu.dart 0 1 .` where item 0 shows a menu): that item
+  completes only when its menu is popped, so the arguments after it are
+  never read. Type those lines instead.

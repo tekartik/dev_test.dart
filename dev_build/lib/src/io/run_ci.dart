@@ -181,7 +181,7 @@ Future<void> runCiMain(List<String> arguments) async {
       printVersion();
       stdout.writeln();
       stdout.writeln(
-        'Usage: pub run dev_build:run_ci config [<arguments>] [<path>]',
+        'Usage: dart run dev_build:run_ci config [<flags>] [<path>...]',
       );
       stdout.writeln();
       stdout.writeln(configParser.usage);
@@ -189,13 +189,18 @@ Future<void> runCiMain(List<String> arguments) async {
     }
     var skipRunCi = configResult[flagSkipRunCi] as bool;
     if (skipRunCi) {
-      var file = File(join(paths.first, skipRunCiFilePath));
-      if (!file.existsSync()) {
-        stdout.writeln('creating ${file.path}');
-        await file.parent.create(recursive: true);
-        await file.writeAsString('');
-      } else {
-        stdout.writeln('file $skipRunCiFilePath exists');
+      // The paths given after the command (`config --skip-run-ci <path>`),
+      // the current folder by default.
+      var configPaths = configResult.rest.isEmpty ? paths : configResult.rest;
+      for (var path in configPaths) {
+        var file = File(join(path, skipRunCiFilePath));
+        if (!file.existsSync()) {
+          stdout.writeln('creating ${file.path}');
+          await file.parent.create(recursive: true);
+          await file.writeAsString('');
+        } else {
+          stdout.writeln('file ${file.path} exists');
+        }
       }
     }
     return;
@@ -217,7 +222,15 @@ Future<void> runCiMain(List<String> arguments) async {
   if (result.flag('help')) {
     printVersion();
     stdout.writeln();
-    stdout.writeln('Usage: pub run dev_build:run_ci [<path>] [<arguments>]');
+    stdout.writeln('Usage: dart run dev_build:run_ci [<path>...] [<flags>]');
+    stdout.writeln(
+      '       dart run dev_build:run_ci config [<flags>] [<path>...]',
+    );
+    stdout.writeln('       dart run dev_build:run_ci menu');
+    stdout.writeln();
+    stdout.writeln('Commands:');
+    stdout.writeln('  config    Local configuration (--skip-run-ci)');
+    stdout.writeln('  menu      Interactive menu of the run_ci actions');
     stdout.writeln();
     stdout.writeln(parser.usage);
     exit(0);

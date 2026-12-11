@@ -82,7 +82,8 @@ dart run dev_build:run_ci            # same steps from the command line
   when no platform is left. Skipped entirely when `test/` holds no
   `_test.dart` file (in a sub folder too).
 * Build: `flutter build web --no-pub` when `web/index.html` and
-  `lib/main.dart` exist; `dart pub global run webdev build` for a Dart
+  `lib/main.dart` exist; `dart pub global run webdev build --offline`
+  (webdev 3.7.2 or newer) for a Dart
   package that depends on `build_web_compilers` + `build_runner` and has
   `web/index.html`. The web build is the only build for now: `noWebBuild`
   (`--no-web-build`) skips it (and the webdev activation), i.e.
@@ -177,7 +178,8 @@ dart run dev_build:run_ci            # same steps from the command line
 import 'package:dev_build/package.dart';
 
 Future<void> main() async {
-  // Every package under the repo root, one at a time.
+  // Every package under the repo root, up to 4 at a time (`poolSize`
+  // defaults to 4, pass `poolSize: 1` for one at a time).
   await packageRunCi('..', options: PackageRunCiOptions(recursive: true));
 }
 ```
@@ -292,6 +294,7 @@ dart run dev_build:run_ci                      # this package and nested ones
 dart run dev_build:run_ci --no-test ../other   # skip tests, other folder
 dart run dev_build:run_ci --analyze --no-pub-get
 dart run dev_build:run_ci --pub-downgrade --analyze --no-override --recursive
+dart run dev_build:run_ci --pub-upgrade --recursive   # back from the lowest versions
 dart run dev_build:run_ci --fix --recursive
 dart run dev_build:run_ci --vm-test --offline
 dart run dev_build:run_ci --prj-info --no-run-ci   # list packages and sdk

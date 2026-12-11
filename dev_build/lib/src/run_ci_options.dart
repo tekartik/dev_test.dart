@@ -111,7 +111,8 @@ class PackageRunCiOptions {
   /// Do not build.
   late bool noBuild;
 
-  /// Only run the specified folder.
+  /// If true, also run the packages found below the path; if false, only the
+  /// package at the path itself.
   final bool recursive;
 
   /// Only run pub upgrade.

@@ -383,6 +383,25 @@ platforms:
       expect(File(join(path, 'package-lock.json')).existsSync(), isFalse);
     }, timeout: timeout);
 
+    test('--no-npm-install with node in dart_test.yaml', () async {
+      var path = await _createPackage(
+        'no_npm_install_dart_test_node',
+        dartTestYaml: '''
+platforms:
+  - vm
+  - node
+''',
+        files: {'package.json': '{}'},
+      );
+      var out = await _runCiDryRun(path, '--test --no-npm-install');
+      expect(out, isNot(contains(r'$ npm install')));
+      if (isNpmSupported && isNodeSupportedSync) {
+        // Without the flag, npm install runs.
+        out = await _runCiDryRun(path, '--test');
+        expect(out, contains(r'$ npm install'));
+      }
+    }, timeout: timeout);
+
     test('no webdev activation', () async {
       var path = await _createPackage(
         'webdev_build',

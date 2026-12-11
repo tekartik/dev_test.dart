@@ -1,6 +1,8 @@
 @TestOn('vm')
 library;
 
+import 'dart:io';
+
 import 'package:dev_build/package.dart';
 // ignore: unused_import
 import 'package:dev_build/src/dev_utils.dart';
@@ -89,6 +91,35 @@ void main() {
 
       runCiGroup('run_ci.dart', setupDartScriptShell);
       runCiGroup('run_ci.exe', setupCompiledScriptShell);
+
+      test('config --skip-run-ci <path> marks <path>', () async {
+        // Run from a scratch folder: a wrong folder marked is never this
+        // package.
+        var tempDir = await Directory.systemTemp.createTemp('run_ci_config');
+        try {
+          var cwd = Directory(join(tempDir.path, 'cwd'))..createSync();
+          var target = Directory(join(tempDir.path, 'pkg'))..createSync();
+          var shell = Shell(workingDirectory: cwd.path, verbose: false);
+          var packageConfig = absolute(
+            join('.dart_tool', 'package_config.json'),
+          );
+          await shell.run(
+            'dart --packages=${shellArgument(packageConfig)}'
+            ' ${shellArgument(absolute(join('bin', 'run_ci.dart')))}'
+            ' config --skip-run-ci ${shellArgument(target.path)}',
+          );
+          expect(
+            File(join(target.path, '.local', '.skip_run_ci')).existsSync(),
+            isTrue,
+          );
+          expect(
+            File(join(cwd.path, '.local', '.skip_run_ci')).existsSync(),
+            isFalse,
+          );
+        } finally {
+          await tempDir.delete(recursive: true);
+        }
+      });
     });
   });
 }
