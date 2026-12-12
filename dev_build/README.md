@@ -104,6 +104,10 @@ void main(List<String> arguments) {
   `build/` and `.dart_tool/flutter_build/` (flutter build cache) folders they created are deleted (an existing one is
   kept), i.e. to free space on CI. Its errors are reported and ignored. `--no-cleanup` skips both.
 - An empty `.local/.skip_run_ci` file skips the package (`run_ci config --skip-run-ci <path>` creates it).
+- `--skip-flutter` skips the packages that need flutter, so that only `dart` is run (a CI without flutter): a
+  package depending on the flutter sdk, and every package of a pub workspace holding one, its root and its dart
+  members included (a workspace has a single resolution, its `pub get` needs flutter). Without flutter installed they
+  are skipped anyway.
 - A `dev_build_run_ci_config.yaml` file filters the folders scanned recursively, it applies to its folder and sub
   folders (paths relative to the file, the files above the `<path>` argument are ignored):
 

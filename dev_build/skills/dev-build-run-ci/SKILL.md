@@ -7,7 +7,8 @@ description: >-
   (dart run dev_build:run_ci, dart run dev_build:run_ci@, dart install
   dev_build, dart pub global activate dev_build, --recursive, --no-test,
   --analyze, --fix,
-  --pub-downgrade, --offline, --prj-info, --ignore-errors, --vm-test), the
+  --pub-downgrade, --offline, --prj-info, --ignore-errors, --vm-test,
+  --skip-flutter), the
   packageRunCi / PackageRunCiOptions / recursivePackagesRun /
   SinglePackageCiRunner API, the tool/run_ci.dart and
   tool/run_ci_override.dart, tool/dev_build_setup.dart and
@@ -64,8 +65,12 @@ dart run dev_build:run_ci            # same steps from the command line
 
 ### What a run does, in order
 
-* `dart pub get` (or `flutter pub get` when the package, or any package of
-  its pub workspace, depends on `flutter`). `--offline` adds `--offline`.
+* `dart pub get`, or `flutter pub get` when the package needs flutter: it,
+  or any package of its pub workspace (the root included), depends on the
+  flutter sdk (`flutter`, another `sdk: flutter` dependency such as
+  `flutter_test`, a `flutter` constraint in `environment`). `--offline` adds
+  `--offline`. Without flutter installed such a package is skipped
+  (`flutter not supported for package in ...` on stderr), not failed.
 * Format check: `dart format --set-exit-if-changed <top level dirs that
   contain dart files>` (`lib test bin tool example ...`). Nested packages,
   hidden dirs, `build`, `deploy`, `node_modules`, `.dart_tool` are excluded.
@@ -132,6 +137,15 @@ dart run dev_build:run_ci            # same steps from the command line
   boundaries`).
 * `noOverride` (`--no-override`) ignores `tool/run_ci_override.dart` and
   `.local/.skip_run_ci`.
+* `skipFlutter` (`--skip-flutter`) skips the packages that need flutter (see
+  `pub get` above), so that only `dart` is run, i.e. the dart job of a CI
+  without flutter on a repository holding flutter packages too. A pub
+  workspace has a single resolution: one flutter member and the whole
+  workspace is skipped, its root and its dart members included. Each
+  skipped package prints `Skipping (--skip-flutter): flutter package` or
+  `... pub workspace with a flutter package, <path>`; `--print-path` does
+  not list them. `PubIoPackage.needsFlutter` (when `ready`) tells it for a
+  package.
 
 ### Repository conventions the runner honours
 
@@ -297,6 +311,8 @@ dart run dev_build:run_ci --pub-downgrade --analyze --no-override --recursive
 dart run dev_build:run_ci --pub-upgrade --recursive   # back from the lowest versions
 dart run dev_build:run_ci --fix --recursive
 dart run dev_build:run_ci --vm-test --offline
+dart run dev_build:run_ci --skip-flutter       # dart only, flutter packages skipped
+dart run dev_build:run_ci --skip-flutter --print-path   # which packages it runs
 dart run dev_build:run_ci --prj-info --no-run-ci   # list packages and sdk
 dart run dev_build:run_ci config --skip-run-ci packages/legacy
 dart run dev_build:run_ci menu                 # interactive console menu
@@ -314,6 +330,11 @@ dart run dev_build:run_ci menu                 # interactive console menu
   turns on `dart test --platform chrome` for every run.
 * Using `packageRunCi` from a web or Flutter app: it needs `dart:io` and
   the `dart`/`flutter` executables on the PATH.
+* Expecting `--skip-flutter` (or a machine without flutter) to still run the
+  dart packages of a pub workspace that has a flutter member: the whole
+  workspace is skipped, `dart pub get` cannot resolve it. Keep the flutter
+  packages in a workspace of their own to have the dart ones checked by a
+  dart only CI.
 * Installing `run_ci` with both `dart install` and
   `dart pub global activate`: the first bin folder on the PATH wins, check
   with `run_ci --version` after upgrading one of them.

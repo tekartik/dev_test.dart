@@ -89,6 +89,12 @@ Future<void> runCiMain(List<String> arguments) async {
           'No cleanup after the tests and the build (\'tool/dev_build_cleanup.dart\' not run, the build/ folder they created is kept)',
       negatable: false,
     )
+    ..addFlag(
+      'skip-flutter',
+      help:
+          'Skip the packages that need flutter (a flutter package, every package of a pub workspace holding one): only dart is run',
+      negatable: false,
+    )
     ..addFlag('no-pub-get', help: 'No pub get first', negatable: false)
     ..addFlag('vm-test', help: 'VM test only', negatable: false)
     ..addFlag('no-vm-test', help: 'No VM test', negatable: false)
@@ -245,6 +251,7 @@ Future<void> runCiMain(List<String> arguments) async {
   var noCleanup = result.flag('no-cleanup');
   var noWebBuild = result.flag('no-web-build');
   var webBuildOnly = result.flag('web-build');
+  var skipFlutter = result.flag('skip-flutter');
   var noPubGet = result['no-pub-get'] as bool;
   var vmTestOnly = result.flag('vm-test');
   var noVmTest = result['no-vm-test'] as bool;
@@ -304,6 +311,7 @@ Future<void> runCiMain(List<String> arguments) async {
     noCleanup: noCleanup,
     noWebBuild: noWebBuild,
     webBuildOnly: webBuildOnly,
+    skipFlutter: skipFlutter,
     noPubGet: noPubGet,
     noVmTest: noVmTest,
     vmTestOnly: vmTestOnly,

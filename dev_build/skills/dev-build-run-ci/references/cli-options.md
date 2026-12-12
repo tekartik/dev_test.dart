@@ -41,6 +41,7 @@ Without a path the current directory is used. Several paths can be given.
 | `--no-npm-install` | `noNpmInstall` | do not run `npm install` (node tests from the pubspec or `dart_test.yaml`) |
 | `--offline` | `offline` | `pub get --offline` |
 | `--no-override` | `noOverride` | ignore `tool/run_ci_override.dart` and `.local/.skip_run_ci` |
+| `--skip-flutter` | `skipFlutter` | skip the packages that need flutter (a package depending on the flutter sdk, every package of a pub workspace holding one), only `dart` is run; they print `Skipping (--skip-flutter): ...` and are not listed by `--print-path` |
 | `-i`, `--ignore-errors` | `ignoreErrors` | continue with the next package on failure |
 | `--recursive` / `--no-recursive` | `recursive` | default on in the CLI |
 | `-j`, `--concurrency <n>` | `poolSize` | packages run in parallel (default 1) |
@@ -62,8 +63,11 @@ Sub commands:
 
 ## Commands run per package
 
-Dart package (`$dofPub` is `dart pub`, or `flutter pub` when the package or
-its workspace contains a Flutter package):
+Dart package (`$dofPub` is `dart pub`, or `flutter pub` when the package
+needs flutter: it, or a package of its pub workspace, root included, has the
+`flutter` dependency, another `sdk: flutter` dependency or a `flutter`
+constraint in `environment`; such a package is skipped with `--skip-flutter`
+and when flutter is not installed):
 
 ```
 $dofPub get [--offline]            # or upgrade / downgrade
@@ -114,6 +118,12 @@ dart fix --apply
 * A pub workspace root gets a single `pub get`; its members are then run
   without repeating it.
 * `.local/.skip_run_ci` skips the package (unless `--no-override`).
+* `--skip-flutter` skips the packages that need flutter: a flutter package,
+  a package with another dependency from the flutter sdk, and every package
+  of a pub workspace holding one (root and dart members included, one
+  resolution for the workspace). Without flutter installed they are skipped
+  too (`flutter not supported for package in ...` on stderr), the run does
+  not fail.
 * `dev_build_run_ci_config.yaml` in any visited folder filters it and its
   sub folders: `include:` (only these sub folders, default all) then
   `exclude:` (not these, `.` for the folder itself), paths relative to the

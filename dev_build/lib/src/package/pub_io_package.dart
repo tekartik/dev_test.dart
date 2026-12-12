@@ -1,5 +1,7 @@
 import 'package:dev_build/build_support.dart';
 import 'package:dev_build/shell.dart';
+import 'package:dev_build/src/package/package.dart'
+    show pubspecYamlNeedsFlutterSdk;
 import 'package:dev_build/src/run_ci.dart';
 import 'package:path/path.dart';
 import 'package:process_run/stdio.dart';
@@ -28,8 +30,9 @@ class PubIoPackage {
 
   Map<String, Object?>? _packageConfigMap;
 
-  /// True if any project has flutter in it
-  late bool _useFlutterPub;
+  /// The package that makes this one need flutter (itself or a package of its
+  /// workspace), null if it does not need flutter.
+  String? _flutterPackagePath;
 
   /// Read and cache package config map
   Future<Map<String, Object?>> readPackageConfigMap() async {
@@ -83,20 +86,23 @@ class PubIoPackage {
     pubspecYaml = await pathGetPubspecYamlMap(path);
     // stdout.writeln('${normalize(absolute(path))}:');
     isFlutter = pubspecYamlSupportsFlutter(pubspecYaml);
-    _useFlutterPub = isFlutter;
-    if (!isFlutter && (isWorkspace || hasWorkspaceResolution)) {
+    if (pubspecYamlNeedsFlutterSdk(pubspecYaml)) {
+      _flutterPackagePath = path;
+    } else if (isWorkspace || hasWorkspaceResolution) {
       try {
-        // Find all projects
+        // Find all projects, the root first (a member of a workspace whose
+        // root needs flutter).
         var workspace = await getWorkspaceRootPath();
         var pubspecYaml = await pathGetPubspecYamlMap(workspace);
         var projects = pubspecYaml['workspace'];
-
-        if (projects is List) {
+        if (pubspecYamlNeedsFlutterSdk(pubspecYaml)) {
+          _flutterPackagePath = workspace;
+        } else if (projects is List) {
           for (var project in projects) {
             var projectPath = join(workspace, project.toString());
             var projectPubspecYaml = await pathGetPubspecYamlMap(projectPath);
-            if (pubspecYamlSupportsFlutter(projectPubspecYaml)) {
-              _useFlutterPub = true;
+            if (pubspecYamlNeedsFlutterSdk(projectPubspecYaml)) {
+              _flutterPackagePath = projectPath;
               break;
             }
           }
@@ -146,15 +152,24 @@ class PubIoPackage {
   /// True for flutter project
   late final bool isFlutter;
 
+  /// True if the package needs flutter (when ready): its `pub get` needs the
+  /// flutter sdk (the flutter dependency as [isFlutter], another dependency
+  /// from the flutter sdk such as `flutter_test`, a `flutter` constraint in
+  /// its `environment`), or it belongs to a pub workspace, as its root or as
+  /// a member, with such a package: a workspace has a single resolution. Its
+  /// pub commands are then `flutter pub` ([dofPub]).
+  bool get needsFlutter => _flutterPackagePath != null;
+
   /// Dart or flutter
   String get dof => isFlutter ? 'flutter' : 'dart';
 
   /// shell environment
   ShellEnvironment get shellEnvironment =>
-      _useFlutterPub ? flutterDartShellEnvironment : ShellEnvironment();
+      needsFlutter ? flutterDartShellEnvironment : ShellEnvironment();
 
-  /// Dart pub of flutter pub (handles workspace)
-  String get dofPub => '${_useFlutterPub ? 'flutter' : 'dart'} pub';
+  /// Dart pub of flutter pub (handles workspace), `flutter pub` when
+  /// [needsFlutter].
+  String get dofPub => '${needsFlutter ? 'flutter' : 'dart'} pub';
 
   /// Pub get
   Future<void> pubGet({bool? offline}) async {
@@ -226,3 +241,11 @@ class PubIoPackage {
   @override
   String toString() => 'PubIoPackage($path)';
 }
+
+/// Internal (not exported): the path of the package that makes [package]
+/// need flutter (when ready), [package] itself ([PubIoPackage.path]) or the
+/// first package needing the flutter sdk found in its pub workspace; null
+/// when [package] does not need flutter ([PubIoPackage.needsFlutter] false).
+/// Used by the `run_ci` skip messages.
+String? pubIoPackageFlutterPackagePath(PubIoPackage package) =>
+    package._flutterPackagePath;

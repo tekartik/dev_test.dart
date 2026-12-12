@@ -355,8 +355,14 @@ Future<void> _zonedSinglePackageRunCiImpl(
   var ciRunner = SinglePackageCiRunner(pubIoPackage, options);
   await ciRunner.init();
   var path = pubIoPackage.path;
+  // Its pub get needs flutter (its own dependencies or its pub workspace).
+  var needsFlutter = pubIoPackage.needsFlutter;
+  var skipFlutter = options.skipFlutter && needsFlutter;
   if (options.printPath) {
-    stdout.writeln(normalize(absolute(path)));
+    // Skipped: not listed.
+    if (!skipFlutter) {
+      stdout.writeln(normalize(absolute(path)));
+    }
     return;
   }
   var dofPub = pubIoPackage.dofPub;
@@ -364,6 +370,12 @@ Future<void> _zonedSinglePackageRunCiImpl(
     stdout.writeln('# package: ${normalize(absolute(path))}');
   } else {
     stdout.writeln('# package: $path');
+  }
+  if (skipFlutter) {
+    stdout.writeln(
+      'Skipping (--skip-flutter): ${_needsFlutterText(pubIoPackage)}',
+    );
+    return;
   }
   // Project info
   if (options.prjInfo) {
@@ -405,11 +417,14 @@ Future<void> _zonedSinglePackageRunCiImpl(
     return;
   }
 
-  if (isFlutterPackage) {
-    if (!isFlutterSupportedSync) {
-      stderr.writeln('flutter not supported for package in $path');
-      return;
-    }
+  // Without flutter, a workspace holding a flutter package cannot be resolved
+  // either (`dart pub get` fails for the whole workspace).
+  if (needsFlutter && !isFlutterSupportedSync) {
+    stderr.writeln(
+      'flutter not supported for package in $path'
+      ' (${_needsFlutterText(pubIoPackage)})',
+    );
+    return;
   }
 
   // ensure test exists, with a test file (`flutter test` fails on a test
@@ -499,6 +514,16 @@ Future<void> _zonedSinglePackageRunCiImpl(
     // On failure too: the next packages run with --ignore-errors.
     await ciRunner.cleanup();
   }
+}
+
+/// Why the package of [pubIoPackage] needs flutter
+/// ([PubIoPackage.needsFlutter] true), for the skip messages: the flutter
+/// package of its workspace is given relative to the current folder.
+String _needsFlutterText(PubIoPackage pubIoPackage) {
+  var flutterPackagePath = pubIoPackageFlutterPackagePath(pubIoPackage)!;
+  return equals(flutterPackagePath, pubIoPackage.path)
+      ? 'flutter package'
+      : 'pub workspace with a flutter package, ${relative(flutterPackagePath)}';
 }
 
 /// Build step of [_zonedSinglePackageRunCiImpl].

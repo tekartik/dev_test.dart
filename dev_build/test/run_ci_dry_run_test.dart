@@ -422,5 +422,211 @@ platforms:
       expect(out, isNot(contains('# Activate webdev')));
       expect(out, isNot(contains(r'$ dart pub global')));
     }, timeout: timeout);
+
+    group('skip flutter', () {
+      var root = join(_topDir, 'skip_flutter');
+      const analyzeLine = r'$ dart analyze --fatal-warnings --fatal-infos .';
+      const flutterDependency = '''
+dependencies:
+  flutter:
+    sdk: flutter
+''';
+
+      /// Create the package [dir] (posix, relative to [root]) with a test.
+      Future<void> createPackage(String dir, [String pubspecExtra = '']) async {
+        var path = joinAll([root, ...dir.split('/')]);
+        await Directory(path).create(recursive: true);
+        await File(join(path, 'pubspec.yaml')).writeAsString('''
+name: ${dir.split('/').last}
+environment:
+  sdk: ^3.12.0
+$pubspecExtra''');
+        await File(join(path, 'test', 'a_test.dart')).create(recursive: true);
+      }
+
+      setUpAll(() async {
+        await createPackage('dart_package');
+        await createPackage('flutter_app', flutterDependency);
+        // A dart package (dart analyze, dart test) whose pub get needs
+        // flutter.
+        await createPackage('flutter_sdk_only', '''
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+''');
+        await createPackage('ws_dart', '''
+workspace:
+  - dart_b
+''');
+        await createPackage('ws_dart/dart_b', 'resolution: workspace\n');
+        await createPackage('ws_mixed', '''
+workspace:
+  - app_flutter
+  - dart_a
+''');
+        await createPackage('ws_mixed/dart_a', 'resolution: workspace\n');
+        await createPackage(
+          'ws_mixed/app_flutter',
+          'resolution: workspace\n$flutterDependency',
+        );
+      });
+
+      /// A recursive `run_ci [args]` on [root].
+      Future<ProcessResult> runCi(String args) async =>
+          (await Shell(verbose: false).run(
+            '${shellArgument(Platform.resolvedExecutable)} run'
+            ' ${shellArgument(join('bin', 'run_ci.dart'))}'
+            ' $args ${shellArgument(root)}',
+          )).first;
+
+      /// The lines printed for each package (its posix path relative to
+      /// [root]) by a recursive dry run, comments excluded.
+      Map<String, List<String>> packagesLines(String out) {
+        var map = <String, List<String>>{};
+        List<String>? lines;
+        for (var line in LineSplitter.split(out)) {
+          const header = '# package: ';
+          if (line.startsWith(header)) {
+            var dir = relative(line.substring(header.length), from: root);
+            lines = map[split(dir).join('/')] = <String>[];
+          } else if (!line.startsWith('# ') && line.trim().isNotEmpty) {
+            lines!.add(line);
+          }
+        }
+        return map;
+      }
+
+      /// The dart only packages, run with dart only.
+      void expectDartPackagesLines(Map<String, List<String>> lines) {
+        expect(lines['dart_package'], [r'$ dart pub get', analyzeLine]);
+        // A single pub get for the workspace.
+        expect(lines['ws_dart'], [r'$ dart pub get']);
+        expect(lines['ws_dart/dart_b'], [analyzeLine]);
+      }
+
+      const flutterPackages = [
+        'flutter_app',
+        'flutter_sdk_only',
+        'ws_mixed/app_flutter',
+      ];
+      // The packages of a workspace with a flutter package, its root included.
+      const flutterWorkspacePackages = ['ws_mixed', 'ws_mixed/dart_a'];
+      const allPackages = [
+        'dart_package',
+        ...flutterPackages,
+        'ws_dart',
+        'ws_dart/dart_b',
+        ...flutterWorkspacePackages,
+      ];
+
+      test('--skip-flutter', () async {
+        var lines = packagesLines(
+          (await runCi('--dry-run --analyze --skip-flutter')).outText,
+        );
+        expect(lines.keys, unorderedEquals(allPackages));
+        expectDartPackagesLines(lines);
+        for (var package in flutterPackages) {
+          expect(lines[package], [
+            'Skipping (--skip-flutter): flutter package',
+          ], reason: package);
+        }
+        for (var package in flutterWorkspacePackages) {
+          expect(lines[package], [
+            allOf(
+              startsWith(
+                'Skipping (--skip-flutter): pub workspace with a flutter'
+                ' package, ',
+              ),
+              endsWith('app_flutter'),
+            ),
+          ], reason: package);
+        }
+        // Nothing runs flutter.
+        expect(
+          lines.values.expand((lines) => lines),
+          everyElement(isNot(contains('flutter pub'))),
+        );
+      }, timeout: timeout);
+
+      test('--skip-flutter --print-path', () async {
+        /// The packages listed, posix paths relative to [root].
+        Future<List<String>> printPaths(String args) async =>
+            LineSplitter.split((await runCi('--print-path $args')).outText)
+                .map((path) => split(relative(path, from: root)).join('/'))
+                .toList();
+
+        expect(await printPaths(''), unorderedEquals(allPackages));
+        // Skipped packages are not listed.
+        expect(
+          await printPaths('--skip-flutter'),
+          unorderedEquals(['dart_package', 'ws_dart', 'ws_dart/dart_b']),
+        );
+      }, timeout: timeout);
+
+      test(
+        'flutter installed',
+        () async {
+          var lines = packagesLines(
+            (await runCi('--dry-run --analyze')).outText,
+          );
+          expect(lines.keys, unorderedEquals(allPackages));
+          expectDartPackagesLines(lines);
+          expect(lines['flutter_app'], [
+            r'$ flutter pub get',
+            r'$ flutter analyze --no-pub .',
+          ]);
+          expect(lines['flutter_sdk_only'], [
+            r'$ flutter pub get',
+            analyzeLine,
+          ]);
+          // A single flutter pub get for the workspace.
+          expect(lines['ws_mixed'], [r'$ flutter pub get']);
+          expect(lines['ws_mixed/app_flutter'], [
+            r'$ flutter analyze --no-pub .',
+          ]);
+          expect(lines['ws_mixed/dart_a'], [analyzeLine]);
+        },
+        timeout: timeout,
+        skip: !isFlutterSupportedSync ? 'flutter not supported' : false,
+      );
+
+      test(
+        'flutter not installed',
+        () async {
+          // No failure, as with --skip-flutter (a dart only CI).
+          var result = await runCi('--dry-run --analyze');
+          var lines = packagesLines(result.outText);
+          expect(lines.keys, unorderedEquals(allPackages));
+          expectDartPackagesLines(lines);
+          for (var package in [
+            ...flutterPackages,
+            ...flutterWorkspacePackages,
+          ]) {
+            expect(lines[package], isEmpty, reason: package);
+          }
+          var errLines = LineSplitter.split(result.errText).toList();
+          expect(
+            errLines
+                .where(
+                  (line) =>
+                      line.startsWith('flutter not supported for package in '),
+                )
+                .length,
+            flutterPackages.length + flutterWorkspacePackages.length,
+          );
+          expect(
+            errLines
+                .where(
+                  (line) =>
+                      line.contains('(pub workspace with a flutter package, '),
+                )
+                .length,
+            flutterWorkspacePackages.length,
+          );
+        },
+        timeout: timeout,
+        skip: isFlutterSupportedSync ? 'flutter installed' : false,
+      );
+    });
   });
 }

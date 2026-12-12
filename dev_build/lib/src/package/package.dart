@@ -222,6 +222,31 @@ bool pubspecYamlHasAllDependencies(Map yaml, List<String> dependencies) {
 bool pubspecYamlSupportsFlutter(Map map) =>
     pubspecYamlHasAnyDependencies(map, ['flutter']);
 
+/// True if resolving the pubspec.yaml (`pub get`) needs the flutter sdk: it
+/// has the flutter dependency ([pubspecYamlSupportsFlutter]), another
+/// dependency from the flutter sdk (`flutter_test: {sdk: flutter}`) or a
+/// `flutter` constraint in its `environment`.
+bool pubspecYamlNeedsFlutterSdk(Map map) {
+  if (pubspecYamlSupportsFlutter(map)) {
+    return true;
+  }
+  for (var kind in [
+    'dependencies',
+    'dev_dependencies',
+    'dependency_overrides',
+  ]) {
+    var dependencies = map[kind];
+    if (dependencies is Map &&
+        dependencies.values.any(
+          (dependency) => dependency is Map && dependency['sdk'] == 'flutter',
+        )) {
+      return true;
+    }
+  }
+  var environment = map['environment'];
+  return environment is Map && environment['flutter'] != null;
+}
+
 /// True if the pubspec.yaml is a workspace root
 bool pubspecYamlIsWorkspaceRoot(Map map) => map.containsKey('workspace');
 

@@ -52,6 +52,7 @@ class PackageRunCiOptions {
     this.noCleanup = false,
     this.webBuildOnly = false,
     this.noWebBuild = false,
+    this.skipFlutter = false,
   }) {
     var isTestOnlyAction = testOnly || vmTestOnly || chromeJsTestOnly;
     var isBuildOnlyAction = buildOnly || webBuildOnly;
@@ -181,6 +182,15 @@ class PackageRunCiOptions {
   /// run, i.e. on windows and macos when the web build is done on linux.
   final bool noWebBuild;
 
+  /// Skip the packages that need flutter, so that only `dart` is run, i.e. on
+  /// a CI without flutter: a package depending on the flutter sdk and every
+  /// package of a pub workspace (its root included) holding one, a workspace
+  /// having a single resolution (`PubIoPackage.needsFlutter`). They are not
+  /// listed by [printPath] either.
+  ///
+  /// Without flutter installed these packages are skipped anyway.
+  final bool skipFlutter;
+
   /// Clone the options
   PackageRunCiOptions clone() => PackageRunCiOptions(
     formatOnly: formatOnly,
@@ -217,6 +227,7 @@ class PackageRunCiOptions {
     noCleanup: noCleanup,
     webBuildOnly: webBuildOnly,
     noWebBuild: noWebBuild,
+    skipFlutter: skipFlutter,
   );
 
   /// True if no pub get or upgrade

@@ -1,3 +1,17 @@
+## 1.2.3
+
+* `run_ci --skip-flutter` (`PackageRunCiOptions.skipFlutter`) skips the packages that need flutter, so that only
+  `dart` is run, i.e. on a CI without flutter: a package depending on the flutter sdk and every package of a pub
+  workspace (its root included) holding one, a workspace having a single resolution. Each one is reported
+  (`Skipping (--skip-flutter): ...`), none is listed by `--print-path`
+* `run_ci` without flutter installed no longer fails on a pub workspace holding a flutter package (`flutter pub get`
+  not found): its packages are skipped (`flutter not supported for package in ...`), as a flutter package was
+* A package with another dependency from the flutter sdk than `flutter` (`flutter_test`, `flutter_driver`...) or a
+  `flutter` constraint in its `environment`, and the members of a workspace whose root is a flutter package, need
+  flutter too: `run_ci` runs `flutter pub get` there (it ran `dart pub get`, failing with a dart sdk without flutter)
+  and skips them without flutter
+* `PubIoPackage.needsFlutter`
+
 ## 1.2.2+4
 
 * `run_ci config --skip-run-ci <path>` marks `<path>` (it marked the current folder); several paths accepted

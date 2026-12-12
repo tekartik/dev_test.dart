@@ -17,6 +17,13 @@ void main() {
       expect(PackageRunCiOptions().noCleanup, isFalse);
       expect(PackageRunCiOptions(noCleanup: true).clone().noCleanup, isTrue);
     });
+    test('skipFlutter', () async {
+      expect(PackageRunCiOptions().skipFlutter, isFalse);
+      expect(
+        PackageRunCiOptions(skipFlutter: true).clone().skipFlutter,
+        isTrue,
+      );
+    });
     test('web build', () async {
       // Web build only: the build step only.
       var options = PackageRunCiOptions(webBuildOnly: true).clone();

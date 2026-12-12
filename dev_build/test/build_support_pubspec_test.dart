@@ -7,7 +7,8 @@ import 'package:dev_build/build_support.dart';
 import 'package:dev_build/package.dart' show PubGlobalHostedPackageInstall;
 import 'package:dev_build/src/mixin/package.dart'
     show analysisOptionsSupportsNnbdExperiment;
-//import 'package:dev_build/src/package/package.dart';
+import 'package:dev_build/src/package/package.dart'
+    show pubspecYamlNeedsFlutterSdk;
 import 'package:path/path.dart';
 import 'package:pub_semver/pub_semver.dart';
 import 'package:test/test.dart';
@@ -65,6 +66,57 @@ dev_dependencies:
       expect(pubspecYamlSupportsFlutter(pubspecMap), isFalse);
       expect(pubspecYamlSupportsWeb(pubspecMap), isFalse);
       expect(pubspecYamlSupportsNode(pubspecMap), isTrue);
+    });
+
+    test('pubspec needs flutter sdk', () {
+      // The flutter dependency, of any kind.
+      for (var kind in [
+        'dependencies',
+        'dev_dependencies',
+        'dependency_overrides',
+      ]) {
+        var pubspecMap = parseMap('''
+$kind:
+  flutter:
+    sdk: flutter
+      ''')!;
+        expect(pubspecYamlNeedsFlutterSdk(pubspecMap), isTrue, reason: kind);
+        expect(pubspecYamlSupportsFlutter(pubspecMap), isTrue, reason: kind);
+      }
+      // Another dependency from the flutter sdk: not a flutter package, its
+      // pub get needs flutter.
+      var pubspecMap = parseMap('''
+dev_dependencies:
+  test:
+  flutter_test:
+    sdk: flutter
+      ''')!;
+      expect(pubspecYamlNeedsFlutterSdk(pubspecMap), isTrue);
+      expect(pubspecYamlSupportsFlutter(pubspecMap), isFalse);
+      // A flutter constraint.
+      pubspecMap = parseMap('''
+environment:
+  sdk: ^3.12.0
+  flutter: '>=3.40.0'
+      ''')!;
+      expect(pubspecYamlNeedsFlutterSdk(pubspecMap), isTrue);
+      // Dart only: the dart sdk, hosted, path and git dependencies.
+      pubspecMap = parseMap('''
+environment:
+  sdk: ^3.12.0
+dependencies:
+  path: any
+  meta:
+  local:
+    path: ../local
+  remote:
+    git:
+      url: https://github.com/tekartik/dev_test.dart
+dev_dependencies:
+  test: '>=1.24.0'
+      ''')!;
+      expect(pubspecYamlNeedsFlutterSdk(pubspecMap), isFalse);
+      expect(pubspecYamlNeedsFlutterSdk(<String, Object?>{}), isFalse);
     });
 
     test('analysisOptions supports', () {
