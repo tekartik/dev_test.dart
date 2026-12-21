@@ -120,6 +120,8 @@ void main() {
           await tempDir.delete(recursive: true);
         }
       });
-    });
+      // Several pub get of the 4 packages in a test, over the default 30s
+      // on a slow machine.
+    }, timeout: const Timeout(Duration(minutes: 5)));
   });
 }

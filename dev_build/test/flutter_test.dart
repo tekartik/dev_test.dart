@@ -47,6 +47,6 @@ Future<void> main() async {
           ),
         );
       }
-    });
+    }, timeout: const Timeout(Duration(minutes: 5)));
   }, skip: !isFlutterSupported ? 'skipped - flutter not supported' : false);
 }

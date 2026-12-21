@@ -72,6 +72,6 @@ void main() {
           options: PackageRunCiOptions(noAnalyze: true, noPubGet: true),
         );
       }
-    });
+    }, timeout: const Timeout(Duration(minutes: 5)));
   }, skip: !isFlutterSupported ? 'skipped - flutter not supported' : false);
 }
