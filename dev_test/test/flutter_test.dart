@@ -1,6 +1,7 @@
 @TestOn('vm')
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dev_build/build_support.dart';
@@ -45,7 +46,8 @@ void main() {
       }
       var shell = Shell(workingDirectory: path);
       await shell.run(
-        'flutter pub add ${shellArgument('dev:dev_test:{"path":"${currentDirectory.path}"}')} --directory .',
+        // jsonEncode: a Windows path holds backslashes.
+        'flutter pub add ${shellArgument('dev:dev_test:${jsonEncode({'path': currentDirectory.path})}')} --directory .',
       );
       var pubspecYaml = (await pathGetPubspecYamlMap(path));
       var boundaries = pubspecYamlGetSdkBoundaries(pubspecYaml)!;
